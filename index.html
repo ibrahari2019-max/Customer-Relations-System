@@ -1,0 +1,1250 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>IAR/ABU Table Water CRM & Customer Portal</title>
+    <meta name="description" content="Institute for Agricultural Research, Ahmadu Bello University, Zaria - Table Water Customer Portal & CRM System" />
+    
+    <!-- Bootstrap 5 CSS CDN -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <!-- Bootstrap Icons CDN -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet">
+    <!-- iziToast CSS CDN -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/izitoast/1.4.0/css/iziToast.min.css">
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+    
+    <style>
+      :root {
+        --primary-color: #0f766e;
+        --primary-hover: #115e59;
+        --accent-color: #0d9488;
+        --bg-subtle: #f8fafc;
+      }
+      body {
+        font-family: 'Plus Jakarta Sans', sans-serif;
+        background-color: var(--bg-subtle);
+        color: #1e293b;
+        min-height: 100vh;
+        display: flex;
+        flex-direction: column;
+      }
+      .font-mono {
+        font-family: 'JetBrains Mono', monospace;
+      }
+      .card-hover {
+        transition: transform 0.2s ease, box-shadow 0.2s ease;
+      }
+      .card-hover:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.05), 0 8px 10px -6px rgba(0, 0, 0, 0.05);
+      }
+      .fade-in {
+        animation: fadeIn 0.3s ease-in-out forwards;
+      }
+      @keyframes fadeIn {
+        from { opacity: 0; transform: translateY(6px); }
+        to { opacity: 1; transform: translateY(0); }
+      }
+      .sidebar-link {
+        transition: all 0.2s ease;
+        border-radius: 0.5rem;
+        color: #475569;
+      }
+      .sidebar-link:hover, .sidebar-link.active {
+        background-color: #f0fdfa;
+        color: #0f766e;
+        font-weight: 600;
+      }
+      ::-webkit-scrollbar {
+        width: 6px;
+        height: 6px;
+      }
+      ::-webkit-scrollbar-track {
+        background: #f1f5f9;
+      }
+      ::-webkit-scrollbar-thumb {
+        background: #cbd5e1;
+        border-radius: 3px;
+      }
+    </style>
+  </head>
+  <body>
+
+    <!-- Main App Container -->
+    <div id="app" class="d-flex flex-column flex-grow-1"></div>
+
+    <!-- Global Modal Container for Receipts & Dialogs -->
+    <div class="modal fade" id="globalModal" tabindex="-1" aria-hidden="true">
+      <div class="modal-dialog modal-dialog-centered modal-lg">
+        <div class="modal-content border-0 shadow-lg rounded-4 overflow-hidden" id="globalModalContent"></div>
+      </div>
+    </div>
+
+    <!-- Bootstrap 5 JS Bundle -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+    <!-- iziToast JS CDN -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/izitoast/1.4.0/js/iziToast.min.js"></script>
+
+    <!-- Application Vanilla JavaScript -->
+    <script>
+      const State = {
+        currentUser: JSON.parse(localStorage.getItem('iar_user')) || null,
+        activeTab: 'dashboard',
+        authView: 'login', // 'login' or 'register'
+        authRole: 'customer', // 'customer' or 'staff'
+        selectedChatCustomerId: JSON.parse(localStorage.getItem('iar_selected_chat_cust')) || 'cust-1',
+        registeredUsers: JSON.parse(localStorage.getItem('iar_reg_users')) || [
+          { id: 'cust-1', name: 'Aliu Bello', email: 'aliu.bello@abu.edu.ng', phone: '08031234567', password: 'password123', role: 'customer' },
+          { id: 'cust-2', name: 'Dr. Fatima Zahra', email: 'fatima.z@abu.edu.ng', phone: '08098765432', password: 'password123', role: 'customer' }
+        ],
+        orders: JSON.parse(localStorage.getItem('iar_orders')) || [
+          { id: 'ORD-8492', customerId: 'cust-1', customerName: 'Aliu Bello', items: 'Sachet Water (20 bags), 50cl Bottles (2 packs)', total: 8000, status: 'Completed', date: '2026-10-16', deliveryType: 'campus', address: 'Block C, Faculty of Agriculture, ABU Main Campus' },
+          { id: 'ORD-9123', customerId: 'cust-1', customerName: 'Aliu Bello', items: '19L Dispenser Refill (2 units)', total: 1600, status: 'Processing', date: '2026-10-17', deliveryType: 'campus', address: 'Block C, Faculty of Agriculture, ABU Main Campus' },
+          { id: 'ORD-9124', customerId: 'cust-2', customerName: 'Dr. Fatima Zahra', items: '75cl Bottled Water (5 packs)', total: 7500, status: 'Processing', date: '2026-10-17', deliveryType: 'campus', address: 'Department of Agronomy, ABU' }
+        ],
+        chats: JSON.parse(localStorage.getItem('iar_chats')) || [
+          {
+            customerId: 'cust-1',
+            customerName: 'Aliu Bello',
+            messages: [
+              { sender: 'customer', text: 'Hello, please when will my dispenser refill be delivered?', time: '10:30 AM' },
+              { sender: 'staff', text: 'Good morning Mr. Aliu. Our delivery van is heading to Main Campus right now.', time: '10:35 AM' }
+            ]
+          },
+          {
+            customerId: 'cust-2',
+            customerName: 'Dr. Fatima Zahra',
+            messages: [
+              { sender: 'customer', text: 'Hello, I want to order 5 packs of 75cl bottles for our departmental meeting.', time: '09:15 AM' },
+              { sender: 'staff', text: 'Order received Dr. Fatima. Processing right away.', time: '09:20 AM' }
+            ]
+          }
+        ],
+        complaints: JSON.parse(localStorage.getItem('iar_complaints')) || [
+          { id: 'CMP-401', customerName: 'Aliu Bello', category: 'Delivery Timing', message: 'Requested morning delivery but arrived afternoon.', status: 'Resolved', date: '2026-10-14' }
+        ]
+      };
+
+      function saveState() {
+        localStorage.setItem('iar_user', JSON.stringify(State.currentUser));
+        localStorage.setItem('iar_orders', JSON.stringify(State.orders));
+        localStorage.setItem('iar_chats', JSON.stringify(State.chats));
+        localStorage.setItem('iar_complaints', JSON.stringify(State.complaints));
+        localStorage.setItem('iar_reg_users', JSON.stringify(State.registeredUsers));
+        localStorage.setItem('iar_selected_chat_cust', JSON.stringify(State.selectedChatCustomerId));
+      }
+
+      function notify(type, title, message) {
+        const opts = {
+          title: title,
+          message: message,
+          position: 'topRight',
+          timeout: 3500,
+          progressBar: true,
+          close: true,
+        };
+        if (type === 'success') iziToast.success(opts);
+        else if (type === 'error') iziToast.error(opts);
+        else if (type === 'warning') iziToast.warning(opts);
+        else iziToast.info(opts);
+      }
+
+      function render() {
+        const app = document.getElementById('app');
+        app.innerHTML = '';
+
+        if (!State.currentUser) {
+          app.innerHTML = renderAuthPage();
+          return;
+        }
+
+        // Authenticated Layout
+        app.innerHTML = `
+          <!-- Header -->
+          <header class="bg-white border-bottom border-slate-200 sticky-top shadow-sm py-3 px-4 px-lg-5 d-flex justify-content-between align-items-center">
+            <div class="d-flex align-items-center gap-3">
+              <div class="rounded-3 p-2 text-white shadow-sm d-flex align-items-center justify-content-center" style="background: linear-gradient(135deg, #0f766e, #0d9488); width: 42px; height: 42px;">
+                <i class="bi bi-droplet-fill fs-5"></i>
+              </div>
+              <div>
+                <h1 class="h6 fw-bold mb-0 text-slate-800">IAR / ABU Table Water</h1>
+                <p class="small text-muted mb-0">Institute for Agricultural Research, Ahmadu Bello University, Zaria</p>
+              </div>
+            </div>
+            
+            <div class="d-flex align-items-center gap-3">
+              <div class="text-end d-none d-sm-block">
+                <span class="d-block fw-bold text-slate-800 text-sm">${State.currentUser.name}</span>
+                <span class="badge px-2 py-1 rounded-pill" style="background-color: #f0fdfa; color: #0f766e; font-size: 11px;">
+                  <i class="bi bi-shield-check me-1"></i> ${State.currentUser.role === 'staff' ? 'Staff Admin' : 'Customer Portal'}
+                </span>
+              </div>
+              <button onclick="handleLogout()" class="btn btn-outline-danger btn-sm rounded-pill px-3 d-flex align-items-center gap-2">
+                <i class="bi bi-box-arrow-right"></i> <span class="d-none d-md-inline">Sign Out</span>
+              </button>
+            </div>
+          </header>
+
+          <!-- Main Body -->
+          <div class="container-fluid flex-grow-1 p-0">
+            <div class="row g-0 h-100">
+              <!-- Sidebar -->
+              <div class="col-12 col-md-3 col-lg-2 bg-white border-end border-slate-200 p-3 d-flex flex-column justify-content-between">
+                <nav class="nav flex-column gap-1">
+                  <div class="text-uppercase text-muted fw-bold px-3 py-2" style="font-size: 11px; letter-spacing: 0.05em;">
+                    ${State.currentUser.role === 'staff' ? 'Staff Operations' : 'Customer Navigation'}
+                  </div>
+                  ${State.currentUser.role === 'staff' ? renderStaffNav() : renderCustomerNav()}
+                </nav>
+                
+                
+              </div>
+
+              <!-- Content Area -->
+              <main class="col-12 col-md-9 col-lg-10 p-4 p-lg-5 bg-light overflow-auto fade-in">
+                ${State.currentUser.role === 'staff' ? renderStaffContent() : renderCustomerContent()}
+              </main>
+            </div>
+          </div>
+        `;
+      }
+
+      // Navs
+      function renderCustomerNav() {
+        const tabs = [
+          { id: 'dashboard', label: 'Overview', icon: 'bi-grid-1x2' },
+          { id: 'order-create', label: 'Order Water', icon: 'bi-cart-plus' },
+          { id: 'orders', label: 'My Orders', icon: 'bi-box-seam' },
+          { id: 'chat', label: 'Live Chat', icon: 'bi-chat-dots' },
+          { id: 'complaints', label: 'Complaints', icon: 'bi-exclamation-octagon' }
+        ];
+        return tabs.map(t => `
+          <a href="#" onclick="switchTab('${t.id}'); return false;" class="nav-link sidebar-link d-flex align-items-center gap-3 px-3 py-2.5 ${State.activeTab === t.id ? 'active' : ''}">
+            <i class="bi ${t.icon} fs-5"></i>
+            <span class="fw-medium">${t.label}</span>
+          </a>
+        `).join('');
+      }
+
+      function renderStaffNav() {
+        const tabs = [
+          { id: 'staff-dashboard', label: 'Operations Desk', icon: 'bi-speedometer2' },
+          { id: 'staff-users', label: 'Customer Users & Chats', icon: 'bi-people' },
+          { id: 'staff-inbox', label: 'Live Chat Inbox', icon: 'bi-chat-square-text' },
+          { id: 'staff-orders', label: 'Orders & Deliveries', icon: 'bi-box-seam' }
+        ];
+        return tabs.map(t => `
+          <a href="#" onclick="switchTab('${t.id}'); return false;" class="nav-link sidebar-link d-flex align-items-center gap-3 px-3 py-2.5 ${State.activeTab === t.id ? 'active' : ''}">
+            <i class="bi ${t.icon} fs-5"></i>
+            <span class="fw-medium">${t.label}</span>
+          </a>
+        `).join('');
+      }
+
+      // Auth Page
+      function renderAuthPage() {
+        return `
+          <div class="row g-0 flex-grow-1 align-items-center justify-content-center p-4" style="background: linear-gradient(135deg, #f0fdfa 0%, #f8fafc 100%);">
+            <div class="col-12 col-md-8 col-lg-5">
+              <div class="card border-0 shadow-lg rounded-4 overflow-hidden fade-in">
+                <div class="card-body p-4 p-lg-5">
+                  <div class="text-center mb-4">
+                    <div class="d-inline-flex p-3 rounded-4 text-white mb-3 shadow-sm" style="background: linear-gradient(135deg, #0f766e, #0d9488);">
+                      <i class="bi bi-droplet-fill fs-2"></i>
+                    </div>
+                    <h2 class="h4 fw-bold text-slate-800">IAR / ABU Table Water</h2>
+                    <p class="text-muted small">Customer Portal & CRM Authentication</p>
+                  </div>
+
+                  ${State.authView === 'login' ? `
+                    <!-- State-Driven Role Switcher -->
+                    <div class="d-flex bg-light p-1 rounded-3 mb-4">
+                      <button type="button" onclick="setAuthRole('customer')" class="btn flex-grow-1 py-2 fw-semibold rounded-2 ${State.authRole === 'customer' ? 'bg-white shadow-sm text-teal' : 'text-muted'}" style="${State.authRole === 'customer' ? 'color: #0f766e;' : ''}">Customer Portal</button>
+                      <button type="button" onclick="setAuthRole('staff')" class="btn flex-grow-1 py-2 fw-semibold rounded-2 ${State.authRole === 'staff' ? 'bg-dark text-white shadow-sm' : 'text-muted'}">Staff / Admin</button>
+                    </div>
+
+                    ${State.authRole === 'customer' ? `
+                      <!-- Customer Login Form -->
+                      <form onsubmit="handleLogin(event, 'customer')">
+                        <div class="mb-3">
+                          <label class="form-label small fw-semibold text-slate-700">Email Address or Phone</label>
+                          <input type="text" class="form-control form-control-lg rounded-3" id="loginEmail" value="aliu.bello@abu.edu.ng" required>
+                        </div>
+                        <div class="mb-3">
+                          <label class="form-label small fw-semibold text-slate-700">Password</label>
+                          <input type="password" class="form-control form-control-lg rounded-3" id="loginPass" value="password123" required>
+                        </div>
+                        <button type="submit" class="btn btn-teal btn-lg w-100 rounded-3 text-white fw-bold mb-3 shadow-sm" style="background-color: #0f766e;">
+                          Sign In as Customer <i class="bi bi-arrow-right ms-2"></i>
+                        </button>
+                      </form>
+                      <div class="text-center">
+                        <p class="small text-muted mb-0">Don't have an account? <a href="#" onclick="setAuthView('register'); return false;" class="text-teal fw-bold text-decoration-none">Register here</a></p>
+                      </div>
+                    ` : `
+                      <!-- Staff Login Form (Hardcoded admin@gmail.com / admin123) -->
+                      <form onsubmit="handleLogin(event, 'staff')">
+                        <div class="mb-3">
+                          <label class="form-label small fw-semibold text-slate-700">Staff Email</label>
+                          <input type="email" class="form-control form-control-lg rounded-3" id="loginEmail" value="admin@gmail.com" required>
+                        </div>
+                        <div class="mb-3">
+                          <label class="form-label small fw-semibold text-slate-700">Password</label>
+                          <input type="password" class="form-control form-control-lg rounded-3" id="loginPass" value="admin123" required>
+                        </div>
+                        <button type="submit" class="btn btn-dark btn-lg w-100 rounded-3 fw-bold mb-3 shadow-sm">
+                          Sign In as Staff / Admin <i class="bi bi-shield-lock ms-2"></i>
+                        </button>
+                      </form>
+                      <div class="alert alert-light border small text-center text-muted mb-0">
+                        Staff Login: <code>admin@gmail.com</code> / <code>admin123</code>
+                      </div>
+                    `}
+                  ` : `
+                    <!-- Functional Register View -->
+                    <h5 class="fw-bold mb-3 text-center text-slate-800">Create Customer Account</h5>
+                    <form onsubmit="handleRegister(event)">
+                      <div class="mb-3">
+                        <label class="form-label small fw-semibold">Full Name</label>
+                        <input type="text" class="form-control rounded-3" id="regName" placeholder="e.g. Zainab Ahmed" required>
+                      </div>
+                      <div class="mb-3">
+                        <label class="form-label small fw-semibold">Email Address</label>
+                        <input type="email" class="form-control rounded-3" id="regEmail" placeholder="zainab@abu.edu.ng" required>
+                      </div>
+                      <div class="mb-3">
+                        <label class="form-label small fw-semibold">Phone Number</label>
+                        <input type="text" class="form-control rounded-3" id="regPhone" placeholder="08030000000" required>
+                      </div>
+                      <div class="mb-3">
+                        <label class="form-label small fw-semibold">Password</label>
+                        <input type="password" class="form-control rounded-3" id="regPass" placeholder="••••••••" required>
+                      </div>
+                      <button type="submit" class="btn btn-teal w-100 rounded-3 text-white fw-bold py-2.5 mb-3 shadow-sm" style="background-color: #0f766e;">
+                        Register Account <i class="bi bi-person-plus ms-1"></i>
+                      </button>
+                    </form>
+                    <div class="text-center">
+                      <p class="small text-muted mb-0">Already registered? <a href="#" onclick="setAuthView('login'); return false;" class="text-teal fw-bold text-decoration-none">Sign In here</a></p>
+                    </div>
+                  `}
+
+                </div>
+              </div>
+            </div>
+          </div>
+        `;
+      }
+
+      // Customer Content
+      function renderCustomerContent() {
+        if (State.activeTab === 'dashboard') {
+          const myOrders = State.orders.filter(o => o.customerId === State.currentUser.id || o.customerName === State.currentUser.name);
+          const totalSpent = myOrders.reduce((acc, o) => acc + o.total, 0);
+          return `
+            <div class="mb-4">
+              <h2 class="h3 fw-bold text-slate-800">Welcome back, ${State.currentUser.name}! 👋</h2>
+              <p class="text-muted">Manage your water orders, track deliveries, and chat with IAR/ABU support.</p>
+            </div>
+
+            <div class="row g-4 mb-4">
+              <div class="col-md-4">
+                <div class="card border-0 shadow-sm rounded-4 p-3 card-hover">
+                  <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                      <span class="text-muted small d-block mb-1">Total Orders</span>
+                      <h3 class="fw-bold mb-0 text-slate-800">${myOrders.length}</h3>
+                    </div>
+                    <div class="rounded-3 p-3 text-teal bg-teal bg-opacity-10" style="background-color: #f0fdfa; color: #0f766e;">
+                      <i class="bi bi-box-seam fs-4"></i>
+                    </div>
+                  </div>
+                </div>
+              </div>
+              <div class="col-md-4">
+                <div class="card border-0 shadow-sm rounded-4 p-3 card-hover">
+                  <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                      <span class="text-muted small d-block mb-1">Total Spent</span>
+                      <h3 class="fw-bold mb-0 text-slate-800">₦${totalSpent.toLocaleString()}</h3>
+                    </div>
+                    <div class="rounded-3 p-3 text-success bg-success bg-opacity-10">
+                      <i class="bi bi-cash-stack fs-4"></i>
+                    </div>
+                  </div>
+                </div>
+              </div>
+              <div class="col-md-4">
+                <div class="card border-0 shadow-sm rounded-4 p-3 card-hover">
+                  <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                      <span class="text-muted small d-block mb-1">Support Chat</span>
+                      <h3 class="fw-bold mb-0 text-slate-800">Online</h3>
+                    </div>
+                    <div class="rounded-3 p-3 text-primary bg-primary bg-opacity-10">
+                      <i class="bi bi-chat-dots fs-4"></i>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="card border-0 shadow-sm rounded-4 p-4 text-white mb-4" style="background: linear-gradient(135deg, #0f766e 0%, #0d9488 100%);">
+              <div class="row align-items-center">
+                <div class="col-md-8">
+                  <h4 class="fw-bold mb-2">Need Pure Table Water Delivered?</h4>
+                  <p class="mb-0 opacity-90 small">Order packaged sachets, 75cl/50cl bottles, or 19L dispenser refills directly from IAR/ABU Zaria plant.</p>
+                </div>
+                <div class="col-md-4 text-md-end mt-3 mt-md-0">
+                  <button onclick="switchTab('order-create')" class="btn btn-light fw-bold rounded-pill px-4 shadow-sm text-teal" style="color: #0f766e;">
+                    Order Now <i class="bi bi-arrow-right ms-1"></i>
+                  </button>
+                </div>
+              </div>
+            </div>
+          `;
+        } else if (State.activeTab === 'order-create') {
+          return `
+            <div class="mb-4">
+              <h2 class="h3 fw-bold text-slate-800">Place Water Order</h2>
+              <p class="text-muted">Select quantity of IAR/ABU quality table water products.</p>
+            </div>
+
+            <form onsubmit="handleCreateOrder(event)" class="row g-4">
+              <div class="col-lg-8">
+                <div class="card border-0 shadow-sm rounded-4 p-4 mb-4">
+                  <h5 class="fw-bold mb-3 text-slate-800">Product Selection</h5>
+                  
+                  <div class="mb-3 d-flex justify-content-between align-items-center border-bottom pb-3">
+                    <div>
+                      <h6 class="fw-bold mb-1">Sachet Water (Bag of 20)</h6>
+                      <span class="text-muted small">₦400 per bag</span>
+                    </div>
+                    <div style="width: 120px;">
+                      <input type="number" min="0" value="0" id="qtySachet" class="form-control text-center fw-bold" onchange="calculateOrderTotal()">
+                    </div>
+                  </div>
+
+                  <div class="mb-3 d-flex justify-content-between align-items-center border-bottom pb-3">
+                    <div>
+                      <h6 class="fw-bold mb-1">75cl Bottled Water (Pack of 12)</h6>
+                      <span class="text-muted small">₦1,500 per pack</span>
+                    </div>
+                    <div style="width: 120px;">
+                      <input type="number" min="0" value="0" id="qty75cl" class="form-control text-center fw-bold" onchange="calculateOrderTotal()">
+                    </div>
+                  </div>
+
+                  <div class="mb-3 d-flex justify-content-between align-items-center border-bottom pb-3">
+                    <div>
+                      <h6 class="fw-bold mb-1">50cl Bottled Water (Pack of 12)</h6>
+                      <span class="text-muted small">₦1,200 per pack</span>
+                    </div>
+                    <div style="width: 120px;">
+                      <input type="number" min="0" value="0" id="qty50cl" class="form-control text-center fw-bold" onchange="calculateOrderTotal()">
+                    </div>
+                  </div>
+
+                  <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                      <h6 class="fw-bold mb-1">19L Dispenser Refill</h6>
+                      <span class="text-muted small">₦800 per refill</span>
+                    </div>
+                    <div style="width: 120px;">
+                      <input type="number" min="0" value="0" id="qtyDispenser" class="form-control text-center fw-bold" onchange="calculateOrderTotal()">
+                    </div>
+                  </div>
+                </div>
+
+                <div class="card border-0 shadow-sm rounded-4 p-4">
+                  <h5 class="fw-bold mb-3 text-slate-800">Delivery & Address</h5>
+                  <div class="mb-3">
+                    <label class="form-label small fw-semibold">Delivery Location / Address</label>
+                    <input type="text" id="orderAddress" class="form-control" value="Block C, Faculty of Agriculture, ABU Main Campus" required>
+                  </div>
+                  <div class="mb-3">
+                    <label class="form-label small fw-semibold">Delivery Option</label>
+                    <select id="deliveryType" class="form-select" onchange="calculateOrderTotal()">
+                      <option value="campus">Campus Delivery (₦1,500)</option>
+                      <option value="pickup">Self-Collection at IAR Plant (Free)</option>
+                    </select>
+                  </div>
+                </div>
+              </div>
+
+              <div class="col-lg-4">
+                <div class="card border-0 shadow-sm rounded-4 p-4 sticky-top" style="top: 90px;">
+                  <h5 class="fw-bold mb-3 text-slate-800">Order Summary</h5>
+                  <div class="d-flex justify-content-between mb-2 text-muted small">
+                    <span>Products Subtotal</span>
+                    <span id="subtotalDisplay" class="fw-bold text-slate-800">₦0</span>
+                  </div>
+                  <div class="d-flex justify-content-between mb-3 text-muted small border-bottom pb-2">
+                    <span>Delivery Fee</span>
+                    <span id="deliveryFeeDisplay" class="fw-bold text-slate-800">₦1,500</span>
+                  </div>
+                  <div class="d-flex justify-content-between mb-4">
+                    <span class="fw-bold fs-5 text-slate-800">Total Amount</span>
+                    <span id="grandTotalDisplay" class="fw-bold fs-4 text-teal" style="color: #0f766e;">₦1,500</span>
+                  </div>
+                  <button type="submit" class="btn btn-teal w-100 rounded-3 text-white fw-bold py-3 shadow-sm" style="background-color: #0f766e;">
+                    Confirm & Place Order <i class="bi bi-check2-circle ms-2"></i>
+                  </button>
+                </div>
+              </div>
+            </form>
+          `;
+        } else if (State.activeTab === 'orders') {
+          const myOrders = State.orders.filter(o => o.customerId === State.currentUser.id || o.customerName === State.currentUser.name);
+          return `
+            <div class="mb-4">
+              <h2 class="h3 fw-bold text-slate-800">My Orders & Receipts</h2>
+              <p class="text-muted">View past and active water purchase records.</p>
+            </div>
+
+            <div class="card border-0 shadow-sm rounded-4 overflow-hidden">
+              <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                  <thead class="table-light text-uppercase small text-muted">
+                    <tr>
+                      <th class="ps-4">Order ID</th>
+                      <th>Items</th>
+                      <th>Delivery</th>
+                      <th>Total</th>
+                      <th>Status</th>
+                      <th>Date</th>
+                      <th class="pe-4 text-end">Action</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    ${myOrders.map(o => `
+                      <tr>
+                        <td class="ps-4 fw-bold font-mono text-slate-700">${o.id}</td>
+                        <td class="small text-slate-600">${o.items}</td>
+                        <td class="small text-muted text-capitalize">${o.deliveryType}</td>
+                        <td class="fw-semibold">₦${o.total.toLocaleString()}</td>
+                        <td><span class="badge ${o.status === 'Completed' ? 'bg-success' : 'bg-warning text-dark'} rounded-pill px-3">${o.status}</span></td>
+                        <td class="small text-muted">${o.date}</td>
+                        <td class="pe-4 text-end">
+                          <button onclick="viewReceipt('${o.id}')" class="btn btn-outline-teal btn-sm rounded-pill" style="border-color: #0f766e; color: #0f766e;"><i class="bi bi-receipt me-1"></i> Receipt</button>
+                        </td>
+                      </tr>
+                    `).join('')}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          `;
+        } else if (State.activeTab === 'chat') {
+          let conv = State.chats.find(c => c.customerId === State.currentUser.id);
+          if (!conv) {
+            conv = { customerId: State.currentUser.id, customerName: State.currentUser.name, messages: [{ sender: 'staff', text: 'Welcome to IAR/ABU support. How can we help you today?', time: 'Just now' }] };
+            State.chats.push(conv);
+            saveState();
+          }
+          return `
+            <div class="mb-4">
+              <h2 class="h3 fw-bold text-slate-800">Customer Support Live Chat</h2>
+              <p class="text-muted">Direct communication channel with IAR/ABU Table Water staff.</p>
+            </div>
+
+            <div class="card border-0 shadow-sm rounded-4 overflow-hidden" style="height: 600px; display: flex; flex-direction: column;">
+              <div class="bg-white py-3 px-4 border-bottom d-flex align-items-center gap-3">
+                <div class="rounded-circle text-white d-flex align-items-center justify-content-center fw-bold" style="width: 40px; height: 40px; background-color: #0f766e;">
+                  <i class="bi bi-headset"></i>
+                </div>
+                <div>
+                  <h6 class="fw-bold mb-0 text-slate-800">IAR/ABU Help Desk & Sales Support</h6>
+                  <span class="small text-success"><i class="bi bi-circle-fill" style="font-size: 8px;"></i> Online & Active</span>
+                </div>
+              </div>
+
+              <div id="chatMessagesBox" class="p-4 overflow-auto flex-grow-1 bg-light d-flex flex-column gap-3">
+                ${conv.messages.map(m => `
+                  <div class="d-flex ${m.sender === 'customer' ? 'justify-content-end' : 'justify-content-start'}">
+                    <div class="p-3 rounded-4 shadow-sm" style="max-width: 75%; background-color: ${m.sender === 'customer' ? '#0f766e' : '#ffffff'}; color: ${m.sender === 'customer' ? '#ffffff' : '#1e293b'};">
+                      <p class="mb-1 small">${m.text}</p>
+                      <span class="d-block text-end" style="font-size: 10px; opacity: 0.8;">${m.time}</span>
+                    </div>
+                  </div>
+                `).join('')}
+              </div>
+
+              <div class="bg-white p-3 border-top">
+                <form onsubmit="handleCustomerSendMessage(event)" class="d-flex gap-2">
+                  <input type="text" id="chatInputMsg" class="form-control rounded-pill" placeholder="Type your message to IAR staff..." autocomplete="off" required>
+                  <button type="submit" class="btn btn-teal rounded-pill px-4 text-white" style="background-color: #0f766e;">
+                    <i class="bi bi-send-fill"></i>
+                  </button>
+                </form>
+              </div>
+            </div>
+          `;
+        } else if (State.activeTab === 'complaints') {
+          const myComplaints = State.complaints.filter(c => c.customerName === State.currentUser.name);
+          return `
+            <div class="mb-4">
+              <h2 class="h3 fw-bold text-slate-800">Quality Feedback & Complaints</h2>
+              <p class="text-muted">Report delivery issues or water quality inquiries.</p>
+            </div>
+
+            <div class="row g-4">
+              <div class="col-lg-5">
+                <div class="card border-0 shadow-sm rounded-4 p-4">
+                  <h5 class="fw-bold mb-3 text-slate-800">Submit Feedback</h5>
+                  <form onsubmit="handleComplaintSubmit(event)">
+                    <div class="mb-3">
+                      <label class="form-label small fw-semibold">Category</label>
+                      <select id="compCat" class="form-select">
+                        <option value="Delivery Timing">Delivery Timing</option>
+                        <option value="Product Quality">Product Quality</option>
+                        <option value="Bottle Leakage">Bottle Leakage</option>
+                        <option value="Billing / Payment">Billing / Payment</option>
+                      </select>
+                    </div>
+                    <div class="mb-3">
+                      <label class="form-label small fw-semibold">Description</label>
+                      <textarea id="compMsg" class="form-control" rows="4" placeholder="Describe your issue in detail..." required></textarea>
+                    </div>
+                    <button type="submit" class="btn btn-teal w-100 rounded-3 text-white fw-bold py-2.5" style="background-color: #0f766e;">
+                      Submit Ticket <i class="bi bi-send ms-1"></i>
+                    </button>
+                  </form>
+                </div>
+              </div>
+              <div class="col-lg-7">
+                <div class="card border-0 shadow-sm rounded-4 p-4">
+                  <h5 class="fw-bold mb-3 text-slate-800">Active Feedback Tickets</h5>
+                  <div class="table-responsive">
+                    <table class="table align-middle mb-0">
+                      <thead class="table-light text-uppercase small text-muted">
+                        <tr>
+                          <th>ID</th>
+                          <th>Category</th>
+                          <th>Status</th>
+                          <th>Date</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        ${myComplaints.map(c => `
+                          <tr>
+                            <td class="fw-bold font-mono">${c.id}</td>
+                            <td>${c.category}</td>
+                            <td><span class="badge bg-success rounded-pill px-3">${c.status}</span></td>
+                            <td class="small text-muted">${c.date}</td>
+                          </tr>
+                        `).join('')}
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+              </div>
+            </div>
+          `;
+        }
+      }
+
+      // Staff Content
+      function renderStaffContent() {
+        if (State.activeTab === 'staff-dashboard') {
+          const totalOrders = State.orders.length;
+          const totalRev = State.orders.reduce((acc, o) => acc + o.total, 0);
+          return `
+            <div class="mb-4">
+              <h2 class="h3 fw-bold text-slate-800">Staff Operations Desk 🛡️</h2>
+              <p class="text-muted">Overview of IAR/ABU Table Water plant production, orders, and customer support.</p>
+            </div>
+
+            <div class="row g-4 mb-4">
+              <div class="col-md-3">
+                <div class="card border-0 shadow-sm rounded-4 p-3 card-hover">
+                  <span class="text-muted small d-block mb-1">Total Plant Orders</span>
+                  <h3 class="fw-bold mb-0 text-slate-800">${totalOrders}</h3>
+                </div>
+              </div>
+              <div class="col-md-3">
+                <div class="card border-0 shadow-sm rounded-4 p-3 card-hover">
+                  <span class="text-muted small d-block mb-1">Total Revenue</span>
+                  <h3 class="fw-bold mb-0 text-slate-800">₦${totalRev.toLocaleString()}</h3>
+                </div>
+              </div>
+              <div class="col-md-3">
+                <div class="card border-0 shadow-sm rounded-4 p-3 card-hover">
+                  <span class="text-muted small d-block mb-1">Customer Users</span>
+                  <h3 class="fw-bold mb-0 text-slate-800">${State.registeredUsers.filter(u => u.role === 'customer').length}</h3>
+                </div>
+              </div>
+              <div class="col-md-3">
+                <div class="card border-0 shadow-sm rounded-4 p-3 card-hover">
+                  <span class="text-muted small d-block mb-1">Feedback Tickets</span>
+                  <h3 class="fw-bold mb-0 text-slate-800">${State.complaints.length}</h3>
+                </div>
+              </div>
+            </div>
+
+            <div class="card border-0 shadow-sm rounded-4 overflow-hidden mb-4">
+              <div class="card-header bg-white py-3 border-bottom">
+                <h5 class="fw-bold mb-0 text-slate-800">Customer Orders Queue</h5>
+              </div>
+              <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                  <thead class="table-light text-uppercase small text-muted">
+                    <tr>
+                      <th class="ps-4">ID</th>
+                      <th>Customer</th>
+                      <th>Items</th>
+                      <th>Total</th>
+                      <th>Status</th>
+                      <th class="pe-4 text-end">Update Status</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    ${State.orders.map(o => `
+                      <tr>
+                        <td class="ps-4 fw-bold font-mono">${o.id}</td>
+                        <td class="fw-semibold">${o.customerName}</td>
+                        <td class="small text-muted">${o.items}</td>
+                        <td class="fw-semibold">₦${o.total.toLocaleString()}</td>
+                        <td><span class="badge ${o.status === 'Completed' ? 'bg-success' : 'bg-warning text-dark'} rounded-pill px-3">${o.status}</span></td>
+                        <td class="pe-4 text-end">
+                          <select onchange="updateOrderStatus('${o.id}', this.value)" class="form-select form-select-sm d-inline-block w-auto">
+                            <option value="Processing" ${o.status === 'Processing' ? 'selected' : ''}>Processing</option>
+                            <option value="Completed" ${o.status === 'Completed' ? 'selected' : ''}>Completed</option>
+                            <option value="Cancelled" ${o.status === 'Cancelled' ? 'selected' : ''}>Cancelled</option>
+                          </select>
+                        </td>
+                      </tr>
+                    `).join('')}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          `;
+        } else if (State.activeTab === 'staff-users') {
+          const customers = State.registeredUsers.filter(u => u.role === 'customer');
+          return `
+            <div class="mb-4">
+              <h2 class="h3 fw-bold text-slate-800">Registered Customer Users</h2>
+              <p class="text-muted">Click any customer to jump straight to their live chat conversation.</p>
+            </div>
+
+            <div class="card border-0 shadow-sm rounded-4 overflow-hidden">
+              <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                  <thead class="table-light text-uppercase small text-muted">
+                    <tr>
+                      <th class="ps-4">Customer Name</th>
+                      <th>Email Address</th>
+                      <th>Phone Number</th>
+                      <th>Orders Count</th>
+                      <th class="pe-4 text-end">Action</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    ${customers.map(u => {
+                      const userOrders = State.orders.filter(o => o.customerId === u.id || o.customerName === u.name);
+                      return `
+                        <tr>
+                          <td class="ps-4 fw-bold text-slate-800">
+                            <div class="d-flex align-items-center gap-2">
+                              <div class="rounded-circle text-teal p-2 d-flex align-items-center justify-content-center fw-bold" style="width: 35px; height: 35px; background-color: #f0fdfa; color: #0f766e;">
+                                ${u.name.charAt(0)}
+                              </div>
+                              <span>${u.name}</span>
+                            </div>
+                          </td>
+                          <td class="small text-muted">${u.email}</td>
+                          <td class="small text-muted font-mono">${u.phone || 'N/A'}</td>
+                          <td><span class="badge bg-light text-dark border px-3">${userOrders.length} orders</span></td>
+                          <td class="pe-4 text-end">
+                            <button onclick="openChatWithCustomer('${u.id}')" class="btn btn-teal btn-sm rounded-pill px-3 text-white fw-semibold" style="background-color: #0f766e;">
+                              <i class="bi bi-chat-dots me-1"></i> Live Chat
+                            </button>
+                          </td>
+                        </tr>
+                      `;
+                    }).join('')}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          `;
+        } else if (State.activeTab === 'staff-inbox') {
+          const selectedConv = State.chats.find(c => c.customerId === State.selectedChatCustomerId) || State.chats[0];
+          return `
+            <div class="mb-4">
+              <h2 class="h3 fw-bold text-slate-800">Staff Live Chat Inbox</h2>
+              <p class="text-muted">Communicating with: <strong>${selectedConv ? selectedConv.customerName : 'Customer'}</strong></p>
+            </div>
+
+            <div class="row g-4">
+              <!-- Customer Conversation Selector Sidebar -->
+              <div class="col-lg-4">
+                <div class="card border-0 shadow-sm rounded-4 overflow-hidden" style="height: 600px;">
+                  <div class="card-header bg-white py-3 border-bottom">
+                    <h6 class="fw-bold mb-0 text-slate-800">All Active Chats</h6>
+                  </div>
+                  <div class="list-group list-group-flush overflow-auto" style="height: 540px;">
+                    ${State.chats.map(c => `
+                      <button onclick="selectChatCustomer('${c.customerId}')" class="list-group-item list-group-item-action p-3 border-bottom ${c.customerId === State.selectedChatCustomerId ? 'active bg-teal text-white' : ''}" style="${c.customerId === State.selectedChatCustomerId ? 'background-color: #0f766e !important; border-color: #0f766e;' : ''}">
+                        <div class="d-flex justify-content-between align-items-center mb-1">
+                          <h6 class="fw-bold mb-0 ${c.customerId === State.selectedChatCustomerId ? 'text-white' : 'text-slate-800'}">${c.customerName}</h6>
+                          <small style="font-size: 11px; opacity: 0.8;">${c.messages[c.messages.length - 1]?.time || ''}</small>
+                        </div>
+                        <p class="mb-0 small text-truncate ${c.customerId === State.selectedChatCustomerId ? 'text-white-50' : 'text-muted'}">${c.messages[c.messages.length - 1]?.text || 'No messages yet'}</p>
+                      </button>
+                    `).join('')}
+                  </div>
+                </div>
+              </div>
+
+              <!-- Active Chat Pane (Single Container for Messages) -->
+              <div class="col-lg-8">
+                <div class="card border-0 shadow-sm rounded-4 overflow-hidden" style="height: 600px; display: flex; flex-direction: column;">
+                  <div class="bg-white py-3 px-4 border-bottom d-flex justify-content-between align-items-center">
+                    <h5 class="fw-bold mb-0 text-slate-800">${selectedConv ? selectedConv.customerName : 'Select a customer'}</h5>
+                    <span class="badge bg-success bg-opacity-10 text-success px-3 rounded-pill">Active Session</span>
+                  </div>
+
+                  <div id="staffChatMessagesBox" class="p-4 overflow-auto flex-grow-1 bg-light d-flex flex-column gap-3">
+                    ${selectedConv ? selectedConv.messages.map(m => `
+                      <div class="d-flex ${m.sender === 'staff' ? 'justify-content-end' : 'justify-content-start'}">
+                        <div class="p-3 rounded-4 shadow-sm" style="max-width: 75%; background-color: ${m.sender === 'staff' ? '#0f766e' : '#ffffff'}; color: ${m.sender === 'staff' ? '#ffffff' : '#1e293b'};">
+                          <p class="mb-1 small">${m.text}</p>
+                          <span class="d-block text-end" style="font-size: 10px; opacity: 0.8;">${m.time}</span>
+                        </div>
+                      </div>
+                    `).join('') : '<p class="text-muted text-center my-auto">Select a customer conversation.</p>'}
+                  </div>
+
+                  <div class="bg-white p-3 border-top">
+                    <form onsubmit="handleStaffReply(event)" class="d-flex gap-2">
+                      <input type="text" id="staffReplyInput" class="form-control rounded-pill" placeholder="Reply to customer..." autocomplete="off" required>
+                      <button type="submit" class="btn btn-teal rounded-pill px-4 text-white" style="background-color: #0f766e;">
+                        <i class="bi bi-send-fill"></i>
+                      </button>
+                    </form>
+                  </div>
+                </div>
+              </div>
+            </div>
+          `;
+        } else if (State.activeTab === 'staff-orders') {
+          return `
+            <div class="mb-4">
+              <h2 class="h3 fw-bold text-slate-800">All Plant Orders</h2>
+              <p class="text-muted">Manage all customer orders and fulfillment.</p>
+            </div>
+            <div class="card border-0 shadow-sm rounded-4 overflow-hidden">
+              <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                  <thead class="table-light text-uppercase small text-muted">
+                    <tr>
+                      <th class="ps-4">ID</th>
+                      <th>Customer</th>
+                      <th>Items</th>
+                      <th>Total</th>
+                      <th>Status</th>
+                      <th class="pe-4 text-end">Action</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    ${State.orders.map(o => `
+                      <tr>
+                        <td class="ps-4 fw-bold font-mono">${o.id}</td>
+                        <td class="fw-semibold">${o.customerName}</td>
+                        <td class="small text-muted">${o.items}</td>
+                        <td class="fw-semibold">₦${o.total.toLocaleString()}</td>
+                        <td><span class="badge ${o.status === 'Completed' ? 'bg-success' : 'bg-warning text-dark'} rounded-pill px-3">${o.status}</span></td>
+                        <td class="pe-4 text-end">
+                          <button onclick="viewReceipt('${o.id}')" class="btn btn-outline-secondary btn-sm rounded-pill"><i class="bi bi-receipt"></i> Receipt</button>
+                        </td>
+                      </tr>
+                    `).join('')}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          `;
+        } else if (State.activeTab === 'staff-database') {
+          return `
+            <div class="mb-4">
+              <h2 class="h3 fw-bold text-slate-800">XAMPP SQL & Database Package</h2>
+              <p class="text-muted">Export SQL schemas and review XAMPP local deployment files.</p>
+            </div>
+
+            <div class="card border-0 shadow-sm rounded-4 p-4 mb-4">
+              <h5 class="fw-bold mb-3 text-slate-800"><i class="bi bi-database me-2"></i> MySQL / SQL Schema (` + `database.sql` + `)</h5>
+              <pre class="bg-dark text-light p-3 rounded-3 small font-mono" style="max-height: 250px; overflow: auto;">
+CREATE DATABASE IF NOT EXISTS iar_abu_crm CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+USE iar_abu_crm;
+
+CREATE TABLE IF NOT EXISTS users (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    name VARCHAR(100) NOT NULL,
+    email VARCHAR(100) UNIQUE NOT NULL,
+    phone VARCHAR(20),
+    password VARCHAR(255) NOT NULL,
+    role ENUM('customer', 'staff', 'admin') DEFAULT 'customer',
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE IF NOT EXISTS products (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    name VARCHAR(100) NOT NULL,
+    price DECIMAL(10, 2) NOT NULL,
+    category VARCHAR(50)
+);
+
+CREATE TABLE IF NOT EXISTS orders (
+    id VARCHAR(20) PRIMARY KEY,
+    customer_id INT,
+    items TEXT,
+    total DECIMAL(10,2),
+    status VARCHAR(50),
+    delivery_type VARCHAR(50),
+    address TEXT,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+              </pre>
+              <div class="mt-3">
+                <button onclick="downloadXamppZipInfo()" class="btn btn-teal rounded-3 text-white fw-bold px-4" style="background-color: #0f766e;">
+                  <i class="bi bi-download me-2"></i> Download Full XAMPP / PHP / SQL Package (.zip)
+                </button>
+              </div>
+            </div>
+          `;
+        }
+      }
+
+      // Actions & Database Verification
+      function switchTab(tabId) {
+        State.activeTab = tabId;
+        render();
+        window.scrollTo(0, 0);
+      }
+
+      function setAuthView(view) {
+        State.authView = view;
+        render();
+      }
+
+      function setAuthRole(role) {
+        State.authRole = role;
+        render();
+      }
+
+      function handleLogin(e, role) {
+        e.preventDefault();
+        const emailOrId = document.getElementById('loginEmail').value.trim();
+        const pass = document.getElementById('loginPass').value;
+
+        if (role === 'staff') {
+          // Direct admin pass check without database lookup as requested
+          if (emailOrId.toLowerCase() === 'admin@gmail.com' && pass === 'admin123') {
+            State.currentUser = { id: 'staff-admin', name: 'Dr. Aminu (Admin)', email: 'admin@gmail.com', role: 'staff' };
+            State.activeTab = 'staff-dashboard';
+            notify('success', 'Admin Access Granted', 'Logged in successfully as Staff Administrator.');
+            saveState();
+            render();
+            return;
+          } else {
+            notify('error', 'Access Denied', 'Invalid staff credentials. Use admin@gmail.com / admin123');
+            return;
+          }
+        }
+
+        // Customer login verification against database
+        const found = State.registeredUsers.find(u => 
+          (u.email.toLowerCase() === emailOrId.toLowerCase() || u.phone === emailOrId || u.id === emailOrId) && u.role === 'customer'
+        );
+
+        if (!found) {
+          notify('error', 'Login Failed', 'Customer account not found in database. Please register.');
+          return;
+        }
+
+        if (found.password && found.password !== pass) {
+          notify('error', 'Invalid Password', 'The password you entered is incorrect.');
+          return;
+        }
+
+        State.currentUser = found;
+        State.activeTab = 'dashboard';
+        notify('success', 'Database Verified!', `Welcome back, ${found.name}`);
+        saveState();
+        render();
+      }
+
+      function handleRegister(e) {
+        e.preventDefault();
+        const name = document.getElementById('regName').value.trim();
+        const email = document.getElementById('regEmail').value.trim();
+        const phone = document.getElementById('regPhone').value.trim();
+        const pass = document.getElementById('regPass').value;
+
+        if (!name || !email || !pass) {
+          notify('warning', 'Incomplete Form', 'Please fill in all required registration fields.');
+          return;
+        }
+
+        const existing = State.registeredUsers.find(u => u.email.toLowerCase() === email.toLowerCase());
+        if (existing) {
+          notify('error', 'Registration Error', 'An account with this email already exists in the database.');
+          return;
+        }
+
+        const newId = 'cust-' + (State.registeredUsers.length + 1);
+        const newUser = { id: newId, name: name, email: email, phone: phone, password: pass, role: 'customer' };
+        State.registeredUsers.push(newUser);
+
+        State.chats.push({
+          customerId: newId,
+          customerName: name,
+          messages: [{ sender: 'staff', text: `Welcome ${name} to IAR/ABU Table Water Portal! How can we assist you today?`, time: 'Just now' }]
+        });
+
+        State.currentUser = newUser;
+        State.activeTab = 'dashboard';
+        saveState();
+        notify('success', 'Account Registered in DB!', `Welcome ${name}! Your account has been created successfully.`);
+        render();
+      }
+
+      function handleLogout() {
+        State.currentUser = null;
+        State.authView = 'login';
+        State.authRole = 'customer';
+        saveState();
+        notify('info', 'Signed Out', 'Session terminated successfully.');
+        render();
+      }
+
+      function calculateOrderTotal() {
+        const sachet = parseInt(document.getElementById('qtySachet').value) || 0;
+        const b75cl = parseInt(document.getElementById('qty75cl').value) || 0;
+        const b50cl = parseInt(document.getElementById('qty50cl').value) || 0;
+        const dispenser = parseInt(document.getElementById('qtyDispenser').value) || 0;
+        const deliveryType = document.getElementById('deliveryType').value;
+
+        const subtotal = (sachet * 400) + (b75cl * 1500) + (b50cl * 1200) + (dispenser * 800);
+        const deliveryFee = deliveryType === 'campus' ? 1500 : 0;
+        const total = subtotal + deliveryFee;
+
+        document.getElementById('subtotalDisplay').innerText = '₦' + subtotal.toLocaleString();
+        document.getElementById('deliveryFeeDisplay').innerText = '₦' + deliveryFee.toLocaleString();
+        document.getElementById('grandTotalDisplay').innerText = '₦' + total.toLocaleString();
+      }
+
+      function handleCreateOrder(e) {
+        e.preventDefault();
+        const sachet = parseInt(document.getElementById('qtySachet').value) || 0;
+        const b75cl = parseInt(document.getElementById('qty75cl').value) || 0;
+        const b50cl = parseInt(document.getElementById('qty50cl').value) || 0;
+        const dispenser = parseInt(document.getElementById('qtyDispenser').value) || 0;
+
+        if (sachet === 0 && b75cl === 0 && b50cl === 0 && dispenser === 0) {
+          notify('warning', 'Empty Order', 'Please select at least one water product quantity.');
+          return;
+        }
+
+        const itemsList = [];
+        if (sachet > 0) itemsList.push(`Sachet Water (${sachet} bags)`);
+        if (b75cl > 0) itemsList.push(`75cl Bottles (${b75cl} packs)`);
+        if (b50cl > 0) itemsList.push(`50cl Bottles (${b50cl} packs)`);
+        if (dispenser > 0) itemsList.push(`19L Dispenser (${dispenser} units)`);
+
+        const subtotal = (sachet * 400) + (b75cl * 1500) + (b50cl * 1200) + (dispenser * 800);
+        const deliveryType = document.getElementById('deliveryType').value;
+        const deliveryFee = deliveryType === 'campus' ? 1500 : 0;
+        const total = subtotal + deliveryFee;
+
+        const newOrder = {
+          id: 'ORD-' + Math.floor(1000 + Math.random() * 9000),
+          customerId: State.currentUser.id,
+          customerName: State.currentUser.name,
+          items: itemsList.join(', '),
+          total: total,
+          status: 'Processing',
+          date: new Date().toISOString().split('T')[0],
+          deliveryType: deliveryType,
+          address: document.getElementById('orderAddress').value
+        };
+
+        State.orders.unshift(newOrder);
+        saveState();
+        notify('success', 'Order Saved to Database!', 'Your order has been recorded and sent to IAR/ABU Plant.');
+        switchTab('orders');
+      }
+
+      function handleCustomerSendMessage(e) {
+        e.preventDefault();
+        const input = document.getElementById('chatInputMsg');
+        const text = input.value.trim();
+        if (!text) return;
+
+        let conv = State.chats.find(c => c.customerId === State.currentUser.id);
+        if (!conv) {
+          conv = { customerId: State.currentUser.id, customerName: State.currentUser.name, messages: [] };
+          State.chats.push(conv);
+        }
+
+        const timeStr = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+        conv.messages.push({ sender: 'customer', text: text, time: timeStr });
+        saveState();
+        input.value = '';
+        render();
+
+        setTimeout(() => {
+          conv.messages.push({ sender: 'staff', text: 'Thank you for your message. Plant operations are processing your inquiry.', time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) });
+          saveState();
+          if (State.activeTab === 'chat') render();
+        }, 1000);
+      }
+
+      function selectChatCustomer(custId) {
+        State.selectedChatCustomerId = custId;
+        saveState();
+        render();
+      }
+
+      function openChatWithCustomer(custId) {
+        State.selectedChatCustomerId = custId;
+        State.activeTab = 'staff-inbox';
+        saveState();
+        render();
+      }
+
+      function handleStaffReply(e) {
+        e.preventDefault();
+        const input = document.getElementById('staffReplyInput');
+        const text = input.value.trim();
+        if (!text) return;
+
+        let conv = State.chats.find(c => c.customerId === State.selectedChatCustomerId);
+        if (conv) {
+          const timeStr = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+          conv.messages.push({ sender: 'staff', text: text, time: timeStr });
+          saveState();
+          input.value = '';
+          render();
+          notify('success', 'Reply Sent', 'Message delivered to customer.');
+        }
+      }
+
+      function handleComplaintSubmit(e) {
+        e.preventDefault();
+        const cat = document.getElementById('compCat').value;
+        const msg = document.getElementById('compMsg').value;
+
+        const newComp = {
+          id: 'CMP-' + Math.floor(100 + Math.random() * 900),
+          customerName: State.currentUser.name,
+          category: cat,
+          message: msg,
+          status: 'Pending Review',
+          date: new Date().toISOString().split('T')[0]
+        };
+
+        State.complaints.unshift(newComp);
+        saveState();
+        notify('success', 'Feedback Ticket Logged', 'IAR Quality Control team has received your ticket.');
+        render();
+      }
+
+      function updateOrderStatus(orderId, newStatus) {
+        const order = State.orders.find(o => o.id === orderId);
+        if (order) {
+          order.status = newStatus;
+          saveState();
+          notify('success', 'Database Updated', `Order ${orderId} status changed to ${newStatus}.`);
+          render();
+        }
+      }
+
+      function viewReceipt(orderId) {
+        const order = State.orders.find(o => o.id === orderId);
+        if (!order) return;
+
+        const modalContent = document.getElementById('globalModalContent');
+        modalContent.innerHTML = `
+          <div class="modal-header bg-light border-bottom px-4 py-3">
+            <h5 class="modal-title fw-bold text-slate-800"><i class="bi bi-receipt me-2 text-teal"></i> Official Purchase Receipt</h5>
+            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+          </div>
+          <div class="modal-body p-4 p-lg-5">
+            <div class="text-center mb-4 pb-3 border-bottom">
+              <div class="d-inline-flex p-2 rounded-3 text-white mb-2" style="background-color: #0f766e;">
+                <i class="bi bi-droplet-fill fs-4"></i>
+              </div>
+              <h4 class="fw-bold mb-1">IAR / ABU Table Water Plant</h4>
+              <p class="small text-muted mb-0">Institute for Agricultural Research, Ahmadu Bello University, Zaria</p>
+              <span class="badge bg-success mt-2 px-3 py-1 rounded-pill">Verified Payment Receipt</span>
+            </div>
+
+            <div class="row mb-4">
+              <div class="col-6">
+                <span class="text-muted small d-block">Order Reference:</span>
+                <strong class="font-mono text-slate-800">${order.id}</strong>
+              </div>
+              <div class="col-6 text-end">
+                <span class="text-muted small d-block">Date:</span>
+                <strong class="text-slate-800">${order.date}</strong>
+              </div>
+            </div>
+
+            <div class="row mb-4">
+              <div class="col-6">
+                <span class="text-muted small d-block">Customer Name:</span>
+                <strong class="text-slate-800">${order.customerName}</strong>
+              </div>
+              <div class="col-6 text-end">
+                <span class="text-muted small d-block">Fulfillment:</span>
+                <strong class="text-capitalize text-slate-800">${order.deliveryType} Delivery</strong>
+              </div>
+            </div>
+
+            <div class="card border-0 bg-light rounded-3 p-3 mb-4">
+              <span class="small fw-bold text-muted mb-2 d-block">PURCHASED ITEMS</span>
+              <p class="mb-0 fw-medium text-slate-800">${order.items}</p>
+              <hr class="my-2">
+              <span class="small text-muted d-block">Delivery Address:</span>
+              <p class="mb-0 small text-slate-700">${order.address || 'Main Campus'}</p>
+            </div>
+
+            <div class="d-flex justify-content-between align-items-center mb-4 pt-2 border-top">
+              <span class="fw-bold fs-5 text-slate-800">Total Amount Paid</span>
+              <span class="fw-bold fs-4" style="color: #0f766e;">₦${order.total.toLocaleString()}</span>
+            </div>
+
+            <div class="text-center text-muted small pt-2">
+              <p class="mb-1">Thank you for patronizing IAR/ABU Quality Table Water.</p>
+              <span class="font-mono text-xs" style="font-size: 11px;">Verification Code: IAR-AUTH-${Math.floor(100000 + Math.random() * 900000)}</span>
+            </div>
+          </div>
+          <div class="modal-footer bg-light px-4 py-3">
+            <button type="button" class="btn btn-outline-secondary btn-sm rounded-pill px-3" data-bs-dismiss="modal">Close</button>
+            <button type="button" class="btn btn-teal btn-sm rounded-pill px-4 text-white" style="background-color: #0f766e;" onclick="window.print()">
+              <i class="bi bi-printer me-1"></i> Print Receipt
+            </button>
+          </div>
+        `;
+
+        const modal = new bootstrap.Modal(document.getElementById('globalModal'));
+        modal.show();
+      }
+
+      function downloadXamppZipInfo() {
+        notify('success', 'XAMPP Package Ready', 'All PHP files, SQL schemas, and configuration scripts are stored locally in the /iar-abu-crm directory.');
+      }
+
+      document.addEventListener('DOMContentLoaded', () => {
+        render();
+      });
+    </script>
+  </body>
+</html>

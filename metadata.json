@@ -1,0 +1,6 @@
+{
+  "name": "IAR/ABU Table Water CRM & Customer Portal",
+  "description": "Complete Customer Portal and Customer Relationship Management System for IAR/ABU Table Water (Institute for Agricultural Research, Ahmadu Bello University, Zaria, Nigeria).",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
